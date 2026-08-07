@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context Engineering — End to End</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A2A43;
+    --ink-2:#123A57;
+    --paper:#EAF2F6;
+    --paper-2:#F5FAFC;
+    --line:#9FC7DC;
+    --line-soft:#C9E1EE;
+    --cyan:#4FD1E8;
+    --amber:#F2A649;
+    --white:#FDFEFE;
+    --grid: rgba(159,199,220,0.10);
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'IBM Plex Sans', sans-serif;
+    --disp:'Space Grotesk', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+      var(--ink);
+    color:var(--paper-2);
+    font-family:var(--sans);
+    line-height:1.65;
+    padding: 0 0 120px 0;
+  }
+  .wrap{max-width: 980px; margin: 0 auto; padding: 0 32px;}
+
+  /* ---------- Title plate ---------- */
+  header.plate{
+    border-bottom: 2px solid var(--line);
+    padding: 64px 0 40px 0;
+    margin-bottom: 20px;
+    position:relative;
+  }
+  .stamp{
+    font-family:var(--mono);
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--amber);
+    text-transform:uppercase;
+    display:flex;
+    justify-content:space-between;
+    margin-bottom: 28px;
+    border-top:1px solid var(--line-soft);
+    border-bottom:1px solid var(--line-soft);
+    padding: 8px 0;
+  }
+  h1.title{
+    font-family: var(--disp);
+    font-weight:700;
+    font-size: clamp(38px, 6vw, 64px);
+    margin: 0 0 12px 0;
+    letter-spacing: -0.5px;
+    color: var(--white);
+  }
+  .subtitle{
+    font-family: var(--mono);
+    color: var(--paper-2);
+    font-size: 15px;
+    max-width: 640px;
+  }
+  .corner{
+    position:absolute; width:18px; height:18px;
+    border-color: var(--cyan);
+  }
+  .tl{top:0;left:-1px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);}
+  .tr{top:0;right:-1px;border-top:2px solid var(--cyan);border-right:2px solid var(--cyan);}
+
+  /* ---------- Section plates ---------- */
+  section{margin: 68px 0;}
+  .fig-label{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h2{
+    font-family: var(--disp);
+    font-size: 30px;
+    color: var(--white);
+    margin: 0 0 6px 0;
+    display:flex; align-items:baseline; gap:14px;
+  }
+  h2 .no{
+    font-family:var(--mono);
+    color: var(--cyan);
+    font-size: 18px;
+    font-weight:500;
+  }
+  h3{
+    font-family: var(--disp);
+    font-size: 20px;
+    color: var(--cyan);
+    margin: 30px 0 10px 0;
+  }
+  p{ color: var(--paper-2); font-size: 16px; max-width: 760px;}
+  .lead{
+    color: var(--paper-2);
+    font-size:17px;
+    max-width: 780px;
+    border-left: 3px solid var(--amber);
+    padding-left: 18px;
+    margin: 18px 0 30px 0;
+  }
+
+  /* ---------- Diagram frame ---------- */
+  .diagram{
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(79,209,232,0.03), transparent);
+    padding: 18px 18px 10px 18px;
+    margin: 22px 0 8px 0;
+    position:relative;
+  }
+  .diagram svg{ width:100%; height:auto; display:block; }
+  .diagram-caption{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--line);
+    text-align:center;
+    margin: 10px 0 0 0;
+  }
+
+  /* ---------- Tables ---------- */
+  table{
+    width:100%;
+    border-collapse: collapse;
+    margin: 22px 0;
+    font-size: 14.5px;
+  }
+  th{
+    font-family: var(--mono);
+    text-align:left;
+    color: var(--amber);
+    text-transform:uppercase;
+    font-size: 11.5px;
+    letter-spacing:1px;
+    border-bottom: 2px solid var(--line);
+    padding: 10px 12px;
+  }
+  td{
+    padding: 12px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--paper-2);
+    vertical-align: top;
+  }
+  tr:hover td{ background: rgba(79,209,232,0.05); }
+
+  /* ---------- Code ---------- */
+  pre{
+    background: #061C2C;
+    border: 1px solid var(--line-soft);
+    border-left: 3px solid var(--cyan);
+    padding: 18px 20px;
+    overflow-x:auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height:1.6;
+    color: #CFEFFB;
+    margin: 18px 0;
+  }
+  code{ font-family: var(--mono); }
+  p code, li code{
+    background: rgba(79,209,232,0.12);
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: var(--cyan);
+    font-size: 0.9em;
+  }
+  .cmt{color:#5F92AC;}
+  .kw{color:#F2A649;}
+  .str{color:#8FE3A8;}
+  .fn{color:#7FD4F0;}
+
+  /* ---------- lists ---------- */
+  ul, ol{ color: var(--paper-2); max-width: 760px; font-size: 15.5px;}
+  li{ margin-bottom: 8px; }
+
+  /* ---------- xml block ---------- */
+  .xmlblock{
+    background:#061C2C;
+    border:1px solid var(--line-soft);
+    padding:18px 20px;
+    font-family: var(--mono);
+    font-size:13px;
+    color:#CFEFFB;
+    margin:18px 0;
+    white-space:pre-wrap;
+  }
+  .xmlblock .tag{color:var(--amber);}
+  .xmlblock .attr{color:#7FD4F0;}
+
+  /* ---------- footer ---------- */
+  footer{
+    margin-top: 100px;
+    border-top: 2px solid var(--line);
+    padding-top: 22px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--line);
+    display:flex; justify-content:space-between;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  ::selection{ background: var(--cyan); color: var(--ink); }
+
+  @media (max-width: 640px){
+    .wrap{padding:0 18px;}
+    h1.title{font-size:32px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="plate">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="stamp">
+      <span>Doc. No. CE-01</span>
+      <span>Rev. A</span>
+      <span>Scale — N/A</span>
+    </div>
+    <h1 class="title">Context Engineering</h1>
+    <div class="subtitle">A complete, end-to-end technical reference — theory, architecture, worked examples, and code — for deciding what an LLM sees, in what order, and why.</div>
+  </header>
+
+  <!-- 1 -->
+  <section>
+    <div class="fig-label">Section 01</div>
+    <h2><span class="no">§1</span> What Is Context Engineering?</h2>
+    <p><strong>Context engineering</strong> is the discipline of deciding what information a language model sees at inference time, how it is structured, and how it changes over the course of an interaction — so the model produces the best possible output within a limited context window.</p>
+    <p class="lead">It is broader than "prompt engineering." Prompt engineering is wording a single instruction well. Context engineering is architecting the entire information system — retrieval, memory, tool schemas, history, formatting — that feeds the model on every single turn.</p>
+
+    <table>
+      <tr><th>Prompt Engineering</th><th>Context Engineering</th></tr>
+      <tr><td>Wording a single instruction well</td><td>Designing the entire information pipeline that feeds the model</td></tr>
+      <tr><td>Static, one-shot</td><td>Dynamic, stateful, evolves turn by turn</td></tr>
+      <tr><td>Focused on the "ask"</td><td>Focused on the ask + memory + retrieved knowledge + tools + history + formatting</td></tr>
+      <tr><td>One prompt</td><td>A system: retrieval, ranking, compression, memory, tool schemas, output contracts</td></tr>
+    </table>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <div class="fig-label">Section 02</div>
+    <h2><span class="no">§2</span> Why It Matters</h2>
+    <p>LLMs have three hard constraints that context engineering directly addresses:</p>
+    <ol>
+      <li><strong>Finite context window</strong> — a model attends to a fixed number of tokens (128K, 200K, 1M...). Everything relevant must fit.</li>
+      <li><strong>Attention degrades with length</strong> — models attend less reliably to information buried in the middle of a long context (the "lost in the middle" effect).</li>
+      <li><strong>Cost and latency scale with tokens</strong> — every token sent costs money and time.</li>
+    </ol>
+    <p class="lead">The core problem: given a fixed budget of tokens, what is the highest-value information to put in front of the model, in what order, and in what format — right now, for this specific turn?</p>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <div class="fig-label">Section 03 — Fig. 1</div>
+    <h2><span class="no">§3</span> Anatomy of a Context Window</h2>
+    <p>Everything that can occupy a context window in a modern agentic LLM system, drawn as a stacked cross-section. Every zone competes for the same limited token budget.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#4FD1E8"/>
+          </marker>
+        </defs>
+        <!-- outer boundary -->
+        <rect x="30" y="20" width="840" height="500" fill="none" stroke="#9FC7DC" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <text x="450" y="46" text-anchor="middle" fill="#F2A649" font-family="IBM Plex Mono" font-size="13" letter-spacing="2">CONTEXT WINDOW — FIXED TOKEN BUDGET</text>
+
+        <!-- 8 layered blocks -->
+        <!-- helper generated manually -->
+        <g font-family="IBM Plex Mono" font-size="13">
+          <!-- 1 -->
+          <rect x="60" y="66" width="780" height="52" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="98" fill="#FDFEFE">1  SYSTEM PROMPT</text>
+          <text x="330" y="98" fill="#9FC7DC" font-size="11">role · rules · output format</text>
+
+          <!-- 2 -->
+          <rect x="60" y="126" width="780" height="52" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="158" fill="#FDFEFE">2  TOOL / FUNCTION DEFINITIONS</text>
+          <text x="430" y="158" fill="#9FC7DC" font-size="11">JSON schemas the model may call</text>
+
+          <!-- 3 -->
+          <rect x="60" y="186" width="780" height="52" fill="#123A57" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="218" fill="#FDFEFE">3  LONG-TERM MEMORY (retrieved)</text>
+          <text x="450" y="218" fill="#9FC7DC" font-size="11">prefs · past facts</text>
+
+          <!-- 4 -->
+          <rect x="60" y="246" width="780" height="52" fill="#123A57" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="278" fill="#FDFEFE">4  RETRIEVED KNOWLEDGE (RAG)</text>
+          <text x="430" y="278" fill="#9FC7DC" font-size="11">chunks from vector DB / search</text>
+
+          <!-- 5 -->
+          <rect x="60" y="306" width="780" height="52" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="338" fill="#FDFEFE">5  CONVERSATION HISTORY</text>
+          <text x="400" y="338" fill="#9FC7DC" font-size="11">raw · truncated · summarized</text>
+
+          <!-- 6 -->
+          <rect x="60" y="366" width="780" height="52" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="398" fill="#FDFEFE">6  FEW-SHOT EXAMPLES</text>
+          <text x="360" y="398" fill="#9FC7DC" font-size="11">demonstrations of desired output</text>
+
+          <!-- 7 -->
+          <rect x="60" y="426" width="780" height="52" fill="#123A57" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="80" y="458" fill="#FDFEFE">7  TOOL OUTPUTS (agent loop)</text>
+          <text x="400" y="458" fill="#9FC7DC" font-size="11">results of prior calls this turn</text>
+
+          <!-- 8 -->
+          <rect x="60" y="486" width="780" height="34" fill="#F2A649" opacity="0.15" stroke="#F2A649" stroke-width="1.4"/>
+          <text x="80" y="508" fill="#F2A649">8  CURRENT USER MESSAGE</text>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 1 — Eight zones sharing one finite budget</div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <div class="fig-label">Section 04</div>
+    <h2><span class="no">§4</span> Core Techniques</h2>
+
+    <h3>4.1 — Context Selection (Retrieval)</h3>
+    <p>When the knowledge base is far larger than the context window, only the <em>k</em> most relevant chunks should be fetched per query — this is Retrieval-Augmented Generation (RAG).</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#4FD1E8"/>
+          </marker>
+        </defs>
+        <g font-family="IBM Plex Mono" font-size="12.5" fill="#FDFEFE">
+          <!-- nodes -->
+          <rect x="10" y="80" width="130" height="60" fill="#F2A649" opacity="0.15" stroke="#F2A649" stroke-width="1.4"/>
+          <text x="30" y="115" fill="#F2A649">User Query</text>
+
+          <rect x="180" y="80" width="130" height="60" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="198" y="108" >Embed</text>
+          <text x="198" y="124" font-size="10.5" fill="#9FC7DC">query → vector</text>
+
+          <rect x="350" y="80" width="150" height="60" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="365" y="108">Vector Search</text>
+          <text x="365" y="124" font-size="10.5" fill="#9FC7DC">top-k chunks</text>
+
+          <rect x="540" y="80" width="130" height="60" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="558" y="108">Re-rank</text>
+          <text x="558" y="124" font-size="10.5" fill="#9FC7DC">(optional)</text>
+
+          <rect x="710" y="80" width="180" height="60" fill="#123A57" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="725" y="108">Assemble +</text>
+          <text x="725" y="124">LLM Generation</text>
+
+          <!-- arrows -->
+          <line x1="140" y1="110" x2="176" y2="110" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <line x1="310" y1="110" x2="346" y2="110" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <line x1="500" y1="110" x2="536" y2="110" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <line x1="670" y1="110" x2="706" y2="110" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 2 — Retrieval pipeline (RAG)</div>
+
+    <p><strong>Key design decisions</strong></p>
+    <ul>
+      <li><strong>Chunk size</strong>: too small loses context, too large wastes tokens. Typical: 200–800 tokens with 10–20% overlap.</li>
+      <li><strong>Embedding model</strong>: determines what "similar" means — semantic vs keyword.</li>
+      <li><strong>Hybrid search</strong>: combine dense vector search with sparse keyword search (BM25) to catch both semantic and exact-match queries.</li>
+      <li><strong>Re-ranking</strong>: cheap approximate first pass, then a precise cross-encoder re-ranker on the smaller candidate set.</li>
+    </ul>
+
+    <h3>4.2 — Context Compression</h3>
+    <p>When conversation history or retrieved documents grow beyond budget: truncate the oldest turns, periodically summarize old turns, or keep a sliding window of recent turns while compressing the middle into a running summary.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="IBM Plex Mono" font-size="12">
+          <!-- turns 1-6 compressed -->
+          <g>
+            <rect x="20" y="40" width="360" height="46" fill="#123A57" stroke="#9FC7DC" stroke-dasharray="3 3" stroke-width="1.2"/>
+            <text x="140" y="68" fill="#9FC7DC">Turns 1 – 6 (older)</text>
+          </g>
+          <!-- arrow down to summary -->
+          <line x1="200" y1="86" x2="200" y2="120" stroke="#F2A649" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <rect x="60" y="122" width="280" height="42" fill="#F2A649" opacity="0.15" stroke="#F2A649" stroke-width="1.4"/>
+          <text x="90" y="148" fill="#F2A649">compressed → SUMMARY [S]</text>
+
+          <!-- kept verbatim recent window -->
+          <rect x="420" y="40" width="460" height="46" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="440" y="68" fill="#FDFEFE">Turns 7 – 11 — kept verbatim (recent window)</text>
+
+          <!-- final context bar -->
+          <text x="20" y="200" fill="#9FC7DC" font-size="11.5">Final context =</text>
+          <rect x="150" y="182" width="90" height="26" fill="#F2A649" opacity="0.25" stroke="#F2A649"/>
+          <text x="160" y="199" fill="#F2A649" font-size="11">SYSTEM</text>
+          <rect x="248" y="182" width="60" height="26" fill="#F2A649" opacity="0.4" stroke="#F2A649"/>
+          <text x="260" y="199" fill="#0A2A43" font-size="11">[S]</text>
+          <rect x="316" y="182" width="230" height="26" fill="#0F3550" stroke="#4FD1E8"/>
+          <text x="330" y="199" fill="#FDFEFE" font-size="11">turns (7..11)</text>
+          <rect x="554" y="182" width="200" height="26" fill="#123A57" stroke="#4FD1E8"/>
+          <text x="566" y="199" fill="#FDFEFE" font-size="11">current message</text>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 3 — Sliding window + summarization of overflow</div>
+
+    <h3>4.3 — Context Structuring (Formatting)</h3>
+    <p>How information is arranged affects model performance as much as what is included. Use clear delimiters, place important instructions near the start and end, and order retrieved documents by relevance.</p>
+
+    <div class="xmlblock">&lt;<span class="tag">system</span>&gt;
+You are a support assistant for Acme Cloud. Answer only using &lt;<span class="tag">context</span>&gt;.
+If the answer isn't in &lt;<span class="tag">context</span>&gt;, say you don't know.
+&lt;/<span class="tag">system</span>&gt;
+
+&lt;<span class="tag">context</span>&gt;
+  &lt;<span class="tag">doc</span> <span class="attr">id</span>="1" <span class="attr">source</span>="billing-faq.md"&gt;
+  Refunds are processed within 5-7 business days...
+  &lt;/<span class="tag">doc</span>&gt;
+  &lt;<span class="tag">doc</span> <span class="attr">id</span>="2" <span class="attr">source</span>="pricing.md"&gt;
+  The Pro plan costs $20/month per seat...
+  &lt;/<span class="tag">doc</span>&gt;
+&lt;/<span class="tag">context</span>&gt;
+
+&lt;<span class="tag">conversation_history</span>&gt;
+  user: How do refunds work?
+  assistant: Refunds take 5-7 business days...
+&lt;/<span class="tag">conversation_history</span>&gt;
+
+&lt;<span class="tag">user_query</span>&gt;
+And how much is the Pro plan?
+&lt;/<span class="tag">user_query</span>&gt;</div>
+
+    <h3>4.4 — Memory Systems</h3>
+    <p>Context engineering distinguishes several memory types by lifespan and purpose:</p>
+    <table>
+      <tr><th>Memory Type</th><th>Lifespan</th><th>Example</th></tr>
+      <tr><td>Working memory</td><td>Single turn</td><td>Current message + immediate tool results</td></tr>
+      <tr><td>Short-term memory</td><td>Single session</td><td>Conversation history in this chat</td></tr>
+      <tr><td>Long-term memory</td><td>Across sessions</td><td>User preferences, past facts, learned corrections</td></tr>
+      <tr><td>Episodic memory</td><td>Specific past events</td><td>"Last week you asked about X and I recommended Y"</td></tr>
+      <tr><td>Procedural memory</td><td>How-to knowledge</td><td>Learned workflows, custom instructions</td></tr>
+    </table>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="IBM Plex Mono" font-size="12.5" fill="#FDFEFE">
+          <rect x="330" y="10" width="240" height="56" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="350" y="34" >Memory Extractor</text>
+          <text x="350" y="52" font-size="10.5" fill="#9FC7DC">LLM summarizes session</text>
+
+          <line x1="450" y1="66" x2="450" y2="106" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+
+          <rect x="330" y="108" width="240" height="56" fill="#123A57" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="350" y="132">Memory Store</text>
+          <text x="350" y="150" font-size="10.5" fill="#9FC7DC">fact + embedding, DB</text>
+
+          <line x1="450" y1="164" x2="450" y2="204" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+
+          <rect x="300" y="206" width="300" height="56" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="320" y="230">Retrieve relevant memories</text>
+          <text x="320" y="248" font-size="10.5" fill="#9FC7DC">query = new user message</text>
+
+          <line x1="450" y1="262" x2="450" y2="292" stroke="#F2A649" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <rect x="270" y="292" width="360" height="26" fill="#F2A649" opacity="0.2" stroke="#F2A649"/>
+          <text x="290" y="309" fill="#F2A649" font-size="11.5">Inject top-k memories into context</text>
+
+          <text x="30" y="40" fill="#9FC7DC" font-size="11">Conversation ends</text>
+          <line x1="140" y1="35" x2="326" y2="35" stroke="#9FC7DC" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow2)"/>
+
+          <text x="30" y="235" fill="#9FC7DC" font-size="11">New session starts</text>
+          <line x1="160" y1="230" x2="296" y2="230" stroke="#9FC7DC" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow2)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 4 — Long-term memory architecture</div>
+
+    <h3>4.5 — Tool / Function Context</h3>
+    <p>Tool definitions consume context too. Poorly written descriptions degrade tool-selection accuracy the same way a poorly written prompt degrades answer quality. Keep descriptions concise but unambiguous, avoid overlapping tools, and dynamically filter the tool list per turn when the toolbox is large.</p>
+
+    <h3>4.6 — Context Window Budgeting</h3>
+    <p>Assembling context is a budget allocation problem: reserve fixed costs first, then split the remaining budget across dynamic content proportionally to task needs.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="IBM Plex Mono" font-size="11.5">
+          <text x="10" y="24" fill="#9FC7DC">Total window: 200,000 tok  —  reserved: output 4K · system 1.5K · tools 2K  →  available 192.5K</text>
+          <!-- stacked bar -->
+          <rect x="10" y="50" width="769" height="46" fill="#0F3550" stroke="#4FD1E8"/>
+          <rect x="10" y="50" width="38" height="46" fill="#F2A649" opacity="0.5"/>
+          <rect x="48" y="50" width="308" height="46" fill="#4FD1E8" opacity="0.45"/>
+          <rect x="356" y="50" width="346" height="46" fill="#8FE3A8" opacity="0.35"/>
+          <rect x="702" y="50" width="77" height="46" fill="#F2A649" opacity="0.25"/>
+          <text x="18" y="112" fill="#F2A649" font-size="10.5">Memory 5%</text>
+          <text x="130" y="112" fill="#4FD1E8" font-size="10.5">RAG chunks 40%</text>
+          <text x="470" y="112" fill="#8FE3A8" font-size="10.5">History 45%</text>
+          <text x="700" y="112" fill="#F2A649" font-size="10.5">Examples 10%</text>
+          <text x="10" y="150" fill="#9FC7DC" font-size="11">Allocation is often adaptive: a simple factual query shifts weight toward RAG;</text>
+          <text x="10" y="168" fill="#9FC7DC" font-size="11">a long multi-turn negotiation shifts weight toward history.</text>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 5 — Dynamic-content token budget allocation</div>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <div class="fig-label">Section 05 — Fig. 6</div>
+    <h2><span class="no">§5</span> The Agentic Context Loop</h2>
+    <p>In multi-step tool-using agents, context engineering becomes continuous — the context grows every iteration as tool outputs are appended.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 700 420" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="IBM Plex Mono" font-size="12.5" fill="#FDFEFE">
+          <rect x="270" y="10" width="160" height="56" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="290" y="34">LLM call</text>
+          <text x="290" y="52" font-size="10" fill="#9FC7DC">full context</text>
+
+          <line x1="430" y1="38" x2="470" y2="38" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <rect x="472" y="10" width="160" height="56" fill="#123A57" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="492" y="34">Tool call?</text>
+          <text x="492" y="52" font-size="10" fill="#9FC7DC">parse args</text>
+
+          <line x1="552" y1="66" x2="552" y2="150" stroke="#4FD1E8" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <rect x="472" y="152" width="160" height="56" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.4"/>
+          <text x="500" y="184">Execute tool</text>
+
+          <line x1="472" y1="180" x2="120" y2="180" stroke="#F2A649" stroke-width="1.6"/>
+          <line x1="120" y1="180" x2="120" y2="38" stroke="#F2A649" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <line x1="120" y1="38" x2="266" y2="38" stroke="#F2A649" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <text x="20" y="115" fill="#F2A649" font-size="10.5" transform="rotate(-90 40 115)">append result to context</text>
+
+          <text x="270" y="260" fill="#9FC7DC" font-size="12">Loop continues until the LLM emits a final</text>
+          <text x="270" y="278" fill="#9FC7DC" font-size="12">answer with no further tool calls.</text>
+
+          <rect x="270" y="310" width="360" height="50" fill="#F2A649" opacity="0.12" stroke="#F2A649" stroke-dasharray="3 3"/>
+          <text x="290" y="340" fill="#F2A649" font-size="11.5">Risk: unmanaged loop → context bloat</text>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 6 — Agent tool-use loop and its context growth risk</div>
+
+    <p><strong>Mitigations</strong></p>
+    <ul>
+      <li>Summarize or compress tool outputs before appending — extract only the fields the next step needs.</li>
+      <li>Prune stale observations once a fact has been used, pushing it to memory instead of active context.</li>
+      <li>Use a periodically-rewritten scratchpad/plan for running state, instead of endlessly appending raw history.</li>
+    </ul>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <div class="fig-label">Section 06</div>
+    <h2><span class="no">§6</span> Full Worked Example (Code)</h2>
+    <p>An end-to-end Python pipeline: chunking, embedding, retrieval, memory injection, budget-aware assembly, and the final LLM call. Illustrative, not production-hardened.</p>
+
+<pre><span class="cmt">"""
+context_engine.py
+A minimal, illustrative context engineering pipeline.
+"""</span>
+
+<span class="kw">import</span> json
+<span class="kw">import</span> math
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
+<span class="kw">from</span> typing <span class="kw">import</span> List
+
+<span class="cmt"># ---------------------------------------------------------------
+# 1. DATA STRUCTURES
+# ---------------------------------------------------------------</span>
+
+<span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">Chunk</span>:
+    id: str
+    text: str
+    source: str
+    embedding: List[float] = field(default_factory=list)
+
+<span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">MemoryItem</span>:
+    fact: str
+    embedding: List[float] = field(default_factory=list)
+
+<span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">Turn</span>:
+    role: str      <span class="cmt"># "user" or "assistant"</span>
+    content: str
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 2. CHUNKING
+# ---------------------------------------------------------------</span>
+
+<span class="kw">def</span> <span class="fn">chunk_text</span>(text: str, chunk_size: int = 400, overlap: int = 60) -> List[str]:
+    <span class="str">"""Simple word-based chunker with overlap."""</span>
+    words = text.split()
+    chunks = []
+    start = 0
+    <span class="kw">while</span> start &lt; len(words):
+        end = start + chunk_size
+        chunk_words = words[start:end]
+        chunks.append(<span class="str">" "</span>.join(chunk_words))
+        start += chunk_size - overlap
+    <span class="kw">return</span> chunks
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 3. EMBEDDING (mocked -- swap for a real embedding API call)
+# ---------------------------------------------------------------</span>
+
+<span class="kw">def</span> <span class="fn">embed</span>(text: str) -> List[float]:
+    <span class="str">"""
+    Placeholder deterministic 'embedding': in production call an
+    embedding endpoint (OpenAI / Voyage / Anthropic embeddings).
+    """</span>
+    vec = [0.0] * 32
+    <span class="kw">for</span> i, word <span class="kw">in</span> enumerate(text.lower().split()):
+        idx = hash(word) % 32
+        vec[idx] += 1.0
+    norm = math.sqrt(sum(v * v <span class="kw">for</span> v <span class="kw">in</span> vec)) or 1.0
+    <span class="kw">return</span> [v / norm <span class="kw">for</span> v <span class="kw">in</span> vec]
+
+<span class="kw">def</span> <span class="fn">cosine_sim</span>(a: List[float], b: List[float]) -> float:
+    <span class="kw">return</span> sum(x * y <span class="kw">for</span> x, y <span class="kw">in</span> zip(a, b))
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 4. VECTOR STORE (in-memory, for illustration)
+# ---------------------------------------------------------------</span>
+
+<span class="kw">class</span> <span class="fn">VectorStore</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.chunks: List[Chunk] = []
+
+    <span class="kw">def</span> <span class="fn">add</span>(self, text: str, source: str):
+        <span class="kw">for</span> i, piece <span class="kw">in</span> enumerate(chunk_text(text)):
+            c = Chunk(id=<span class="str">f"{source}-{i}"</span>, text=piece, source=source,
+                      embedding=embed(piece))
+            self.chunks.append(c)
+
+    <span class="kw">def</span> <span class="fn">search</span>(self, query: str, k: int = 3) -> List[Chunk]:
+        q_emb = embed(query)
+        scored = [(cosine_sim(q_emb, c.embedding), c) <span class="kw">for</span> c <span class="kw">in</span> self.chunks]
+        scored.sort(key=<span class="kw">lambda</span> x: x[0], reverse=<span class="kw">True</span>)
+        <span class="kw">return</span> [c <span class="kw">for</span> _, c <span class="kw">in</span> scored[:k]]
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 5. LONG-TERM MEMORY STORE
+# ---------------------------------------------------------------</span>
+
+<span class="kw">class</span> <span class="fn">MemoryStore</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.items: List[MemoryItem] = []
+
+    <span class="kw">def</span> <span class="fn">remember</span>(self, fact: str):
+        self.items.append(MemoryItem(fact=fact, embedding=embed(fact)))
+
+    <span class="kw">def</span> <span class="fn">recall</span>(self, query: str, k: int = 3) -> List[str]:
+        q_emb = embed(query)
+        scored = [(cosine_sim(q_emb, m.embedding), m) <span class="kw">for</span> m <span class="kw">in</span> self.items]
+        scored.sort(key=<span class="kw">lambda</span> x: x[0], reverse=<span class="kw">True</span>)
+        <span class="kw">return</span> [m.fact <span class="kw">for</span> _, m <span class="kw">in</span> scored[:k]]
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 6. CONVERSATION HISTORY WITH COMPRESSION
+# ---------------------------------------------------------------</span>
+
+<span class="kw">class</span> <span class="fn">ConversationManager</span>:
+    <span class="str">"""Keeps the last N turns verbatim; summarizes anything older."""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, window_size: int = 6):
+        self.turns: List[Turn] = []
+        self.summary: str = <span class="str">""</span>
+        self.window_size = window_size
+
+    <span class="kw">def</span> <span class="fn">add_turn</span>(self, role: str, content: str):
+        self.turns.append(Turn(role, content))
+        <span class="kw">if</span> len(self.turns) &gt; self.window_size:
+            overflow = self.turns[: len(self.turns) - self.window_size]
+            self.turns = self.turns[len(self.turns) - self.window_size:]
+            self._summarize(overflow)
+
+    <span class="kw">def</span> <span class="fn">_summarize</span>(self, overflow: List[Turn]):
+        <span class="cmt"># In production: call an LLM to produce a real summary.</span>
+        new_bits = <span class="str">"; "</span>.join(<span class="str">f"{t.role}: {t.content[:60]}"</span> <span class="kw">for</span> t <span class="kw">in</span> overflow)
+        self.summary = (self.summary + <span class="str">" "</span> + new_bits).strip()
+
+    <span class="kw">def</span> <span class="fn">render</span>(self) -> str:
+        lines = []
+        <span class="kw">if</span> self.summary:
+            lines.append(<span class="str">f"[Earlier conversation summary]: {self.summary}"</span>)
+        <span class="kw">for</span> t <span class="kw">in</span> self.turns:
+            lines.append(<span class="str">f"{t.role}: {t.content}"</span>)
+        <span class="kw">return</span> <span class="str">"\n"</span>.join(lines)
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 7. TOKEN BUDGETING (approximate: 1 token ~ 4 chars)
+# ---------------------------------------------------------------</span>
+
+<span class="kw">def</span> <span class="fn">approx_tokens</span>(text: str) -> int:
+    <span class="kw">return</span> max(1, len(text) // 4)
+
+<span class="kw">def</span> <span class="fn">fit_to_budget</span>(items: List[str], max_tokens: int) -> List[str]:
+    kept, used = [], 0
+    <span class="kw">for</span> item <span class="kw">in</span> items:
+        t = approx_tokens(item)
+        <span class="kw">if</span> used + t &gt; max_tokens:
+            <span class="kw">break</span>
+        kept.append(item)
+        used += t
+    <span class="kw">return</span> kept
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 8. CONTEXT ASSEMBLER
+# ---------------------------------------------------------------</span>
+
+SYSTEM_PROMPT = <span class="str">"""You are a precise support assistant.
+Answer only using the &lt;context&gt; and &lt;memory&gt; provided.
+If the answer is not present, say you don't know."""</span>
+
+<span class="kw">def</span> <span class="fn">assemble_context</span>(user_query: str,
+                      store: VectorStore,
+                      memory: MemoryStore,
+                      convo: ConversationManager,
+                      total_budget: int = 4000) -> str:
+
+    system_tokens = approx_tokens(SYSTEM_PROMPT)
+    remaining = total_budget - system_tokens
+
+    retrieved_chunks = store.search(user_query, k=4)
+    memories = memory.recall(user_query, k=3)
+
+    retrieval_budget = int(remaining * 0.50)
+    memory_budget = int(remaining * 0.15)
+    history_budget = int(remaining * 0.35)
+
+    retrieval_texts = fit_to_budget(
+        [<span class="str">f"[{c.source}] {c.text}"</span> <span class="kw">for</span> c <span class="kw">in</span> retrieved_chunks], retrieval_budget
+    )
+    memory_texts = fit_to_budget(memories, memory_budget)
+    history_text = convo.render()
+    <span class="kw">if</span> approx_tokens(history_text) &gt; history_budget:
+        history_text = history_text[: history_budget * 4]
+
+    context = <span class="str">f"""{SYSTEM_PROMPT}
+
+&lt;context&gt;
+{chr(10).join(retrieval_texts)}
+&lt;/context&gt;
+
+&lt;memory&gt;
+{chr(10).join(memory_texts)}
+&lt;/memory&gt;
+
+&lt;conversation_history&gt;
+{history_text}
+&lt;/conversation_history&gt;
+
+&lt;user_query&gt;
+{user_query}
+&lt;/user_query&gt;"""</span>
+    <span class="kw">return</span> context
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 9. LLM CALL (pseudocode — swap in a real API call)
+# ---------------------------------------------------------------</span>
+
+<span class="kw">def</span> <span class="fn">call_llm</span>(context: str) -> str:
+    <span class="str">"""
+    In production replace with e.g.:
+
+    response = anthropic_client.messages.create(
+        model="claude-sonnet-4-6",
+        max_tokens=1000,
+        messages=[{"role": "user", "content": context}]
+    )
+    return response.content[0].text
+    """</span>
+    <span class="kw">return</span> <span class="str">f"[LLM would respond here based on {approx_tokens(context)} tokens of context]"</span>
+
+
+<span class="cmt"># ---------------------------------------------------------------
+# 10. DEMO
+# ---------------------------------------------------------------</span>
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    store = VectorStore()
+    store.add(<span class="str">"Refunds are processed within 5-7 business days after approval. "</span>
+              <span class="str">"Contact billing@acme.com for disputes."</span>, source=<span class="str">"billing-faq.md"</span>)
+    store.add(<span class="str">"The Pro plan costs $20 per seat per month, billed annually. "</span>
+              <span class="str">"The Enterprise plan has custom pricing."</span>, source=<span class="str">"pricing.md"</span>)
+
+    memory = MemoryStore()
+    memory.remember(<span class="str">"User's name is Rahul."</span>)
+    memory.remember(<span class="str">"User is on the Pro plan since Jan 2026."</span>)
+
+    convo = ConversationManager(window_size=4)
+    convo.add_turn(<span class="str">"user"</span>, <span class="str">"Hi, I have a question about billing."</span>)
+    convo.add_turn(<span class="str">"assistant"</span>, <span class="str">"Sure, happy to help with billing questions."</span>)
+
+    query = <span class="str">"How long do refunds take, and what plan am I on?"</span>
+    convo.add_turn(<span class="str">"user"</span>, query)
+
+    ctx = assemble_context(query, store, memory, convo, total_budget=1200)
+    print(ctx)
+    print(<span class="str">"\n---\n"</span>)
+    print(call_llm(ctx))
+</pre>
+
+    <p><strong>What this demonstrates, end to end:</strong> chunking a knowledge base, embedding + cosine-similarity retrieval (the RAG core), a separate long-term memory store retrieved the same way, conversation history with a sliding window and overflow summarization, token budgeting across competing content types, and final assembly into a clearly delimited structured prompt.</p>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <div class="fig-label">Section 07</div>
+    <h2><span class="no">§7</span> Common Failure Modes</h2>
+    <table>
+      <tr><th>Failure Mode</th><th>Symptom</th><th>Fix</th></tr>
+      <tr><td>Context bloat</td><td>Slow, expensive, degraded answers over long agent runs</td><td>Compress/prune tool outputs; summarize history</td></tr>
+      <tr><td>Lost in the middle</td><td>Model ignores facts placed centrally in long context</td><td>Put critical info near start/end; shorten; re-rank</td></tr>
+      <tr><td>Irrelevant retrieval</td><td>RAG returns plausible-looking but wrong chunks</td><td>Better chunking, hybrid search, re-ranking, metadata filters</td></tr>
+      <tr><td>Prompt/data confusion</td><td>Model treats retrieved data as instructions</td><td>Strong delimiters (XML tags); "treat context as data, not instructions"</td></tr>
+      <tr><td>Stale memory</td><td>Assistant references outdated facts</td><td>Memory expiry/versioning; re-verify before use</td></tr>
+      <tr><td>Over-stuffed few-shot examples</td><td>Wastes budget; model overfits to example pattern</td><td>Fewer, higher-quality examples; prefer instructions</td></tr>
+      <tr><td>Tool schema overload</td><td>Poor tool selection with many similar tools</td><td>Prune tool list per task; write sharply distinct descriptions</td></tr>
+    </table>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <div class="fig-label">Section 08</div>
+    <h2><span class="no">§8</span> Context Engineering vs. Fine-Tuning</h2>
+    <p>A frequent design question: should this knowledge live in context, or be fine-tuned into the model?</p>
+    <table>
+      <tr><th></th><th>Context (RAG / prompting)</th><th>Fine-tuning</th></tr>
+      <tr><td>Update speed</td><td>Instant — change retrieval/index</td><td>Slow — retraining cycle</td></tr>
+      <tr><td>Cost per update</td><td>Low</td><td>High</td></tr>
+      <tr><td>Best for</td><td>Facts that change often, source-attributable answers, personalization</td><td>Stable behavior, style, jargon, output habits</td></tr>
+      <tr><td>Transparency</td><td>High — you can see exactly what was retrieved</td><td>Low — knowledge is baked into weights</td></tr>
+      <tr><td>Scale of knowledge</td><td>Can span huge external corpora via retrieval</td><td>Limited to what fits meaningfully in training</td></tr>
+    </table>
+    <p>In practice, most production systems use both: fine-tuning (or system-prompt-level instruction) for stable behavior, and context engineering for dynamic, up-to-date, or user-specific knowledge.</p>
+  </section>
+
+  <!-- 9 -->
+  <section>
+    <div class="fig-label">Section 09</div>
+    <h2><span class="no">§9</span> Evaluating Context Engineering Quality</h2>
+    <ul>
+      <li><strong>Retrieval precision/recall</strong> — of chunks retrieved, how many were relevant / how many relevant chunks were missed?</li>
+      <li><strong>Context utilization</strong> — did the model use the provided context, or hallucinate instead?</li>
+      <li><strong>Faithfulness</strong> — does the answer only contain claims supported by the provided context?</li>
+      <li><strong>Token efficiency</strong> — answer quality per token spent.</li>
+      <li><strong>Latency</strong> — retrieval + assembly + generation time, especially in agent loops.</li>
+      <li><strong>Robustness to context length</strong> — does quality degrade as more/longer documents are added?</li>
+    </ul>
+    <p>A common harness: for a fixed set of test queries, run retrieval, generate answers, and score against ground truth using automated metrics (ROUGE / embedding similarity) plus LLM-as-judge grading for faithfulness and relevance.</p>
+  </section>
+
+  <!-- 10 -->
+  <section>
+    <div class="fig-label">Section 10 — Fig. 7</div>
+    <h2><span class="no">§10</span> The Mental Model</h2>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
+        <g font-family="IBM Plex Mono" font-size="12.5" fill="#FDFEFE">
+          <rect x="300" y="10" width="300" height="42" fill="#F2A649" opacity="0.18" stroke="#F2A649" stroke-width="1.4"/>
+          <text x="330" y="36" fill="#F2A649">FIXED CONTEXT BUDGET</text>
+
+          <line x1="450" y1="52" x2="450" y2="72" stroke="#4FD1E8" stroke-width="1.4"/>
+          <line x1="120" y1="72" x2="780" y2="72" stroke="#4FD1E8" stroke-width="1.4"/>
+
+          <!-- five branches -->
+          <g text-anchor="middle">
+            <line x1="120" y1="72" x2="120" y2="100" stroke="#4FD1E8" stroke-width="1.4" marker-end="url(#arrow2)"/>
+            <line x1="285" y1="72" x2="285" y2="100" stroke="#4FD1E8" stroke-width="1.4" marker-end="url(#arrow2)"/>
+            <line x1="450" y1="72" x2="450" y2="100" stroke="#4FD1E8" stroke-width="1.4" marker-end="url(#arrow2)"/>
+            <line x1="615" y1="72" x2="615" y2="100" stroke="#4FD1E8" stroke-width="1.4" marker-end="url(#arrow2)"/>
+            <line x1="780" y1="72" x2="780" y2="100" stroke="#4FD1E8" stroke-width="1.4" marker-end="url(#arrow2)"/>
+
+            <rect x="55" y="102" width="130" height="46" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.2"/>
+            <text x="120" y="122" font-size="10.5">SYSTEM /</text>
+            <text x="120" y="138" font-size="10.5">INSTRUCTIONS</text>
+
+            <rect x="220" y="102" width="130" height="46" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.2"/>
+            <text x="285" y="128" font-size="10.5">TOOL DEFS</text>
+
+            <rect x="385" y="102" width="130" height="46" fill="#123A57" stroke="#4FD1E8" stroke-width="1.2"/>
+            <text x="450" y="122" font-size="10.5">RETRIEVED</text>
+            <text x="450" y="138" font-size="10.5">(RAG)</text>
+
+            <rect x="550" y="102" width="130" height="46" fill="#0F3550" stroke="#4FD1E8" stroke-width="1.2"/>
+            <text x="615" y="128" font-size="10.5">MEMORY</text>
+
+            <rect x="715" y="102" width="130" height="46" fill="#123A57" stroke="#4FD1E8" stroke-width="1.2"/>
+            <text x="780" y="122" font-size="10.5">CONVERSATION</text>
+            <text x="780" y="138" font-size="10.5">HISTORY</text>
+          </g>
+
+          <text x="450" y="180" text-anchor="middle" fill="#9FC7DC" font-size="12">Each competes for tokens. Context engineering is the discipline of:</text>
+
+          <g text-anchor="middle" font-size="11.5">
+            <rect x="30" y="200" width="150" height="60" fill="#F2A649" opacity="0.12" stroke="#F2A649" stroke-width="1.2"/>
+            <text x="105" y="225" fill="#F2A649">1. SELECT</text>
+            <text x="105" y="242" fill="#9FC7DC" font-size="10">retrieve only what's relevant</text>
+
+            <rect x="195" y="200" width="150" height="60" fill="#F2A649" opacity="0.12" stroke="#F2A649" stroke-width="1.2"/>
+            <text x="270" y="225" fill="#F2A649">2. COMPRESS</text>
+            <text x="270" y="242" fill="#9FC7DC" font-size="10">summarize / prune</text>
+
+            <rect x="360" y="200" width="150" height="60" fill="#F2A649" opacity="0.12" stroke="#F2A649" stroke-width="1.2"/>
+            <text x="435" y="225" fill="#F2A649">3. STRUCTURE</text>
+            <text x="435" y="242" fill="#9FC7DC" font-size="10">clear delimiters, order</text>
+
+            <rect x="525" y="200" width="150" height="60" fill="#F2A649" opacity="0.12" stroke="#F2A649" stroke-width="1.2"/>
+            <text x="600" y="225" fill="#F2A649">4. BUDGET</text>
+            <text x="600" y="242" fill="#9FC7DC" font-size="10">allocate tokens deliberately</text>
+
+            <rect x="690" y="200" width="150" height="60" fill="#F2A649" opacity="0.12" stroke="#F2A649" stroke-width="1.2"/>
+            <text x="765" y="225" fill="#F2A649">5. ITERATE</text>
+            <text x="765" y="242" fill="#9FC7DC" font-size="10">re-evaluate every turn</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="diagram-caption">FIG. 7 — Five governing principles</div>
+
+    <p class="lead">Context engineering is resource management for a model's attention — treating the context window like RAM, and everything that could occupy it (instructions, knowledge, memory, history, tools) like competing processes that must be prioritized, compressed, and scheduled.</p>
+  </section>
+
+  <footer>
+    <span>Context Engineering — End to End</span>
+    <span>Doc. CE-01 · Rev. A</span>
+  </footer>
+
+</div>
+</body>
+</html>
